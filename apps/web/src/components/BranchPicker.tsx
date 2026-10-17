@@ -1,8 +1,9 @@
 import { useLegendListRef } from "~/hooks/useLegendListRef";
 import type { VcsRef } from "@t3tools/contracts";
+import { getVcsTerminology, type VcsTerminology } from "@t3tools/shared/vcs";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { T, useGT } from "gt-react";
+import { T, useGT, Var } from "gt-react";
 
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { cn } from "../lib/utils";
@@ -35,6 +36,7 @@ export function BranchPicker({
   statusText,
   isLoadingRefs = false,
   notice,
+  terminology = getVcsTerminology("git"),
   originControl,
   popupProps,
   renderItem,
@@ -55,6 +57,7 @@ export function BranchPicker({
   statusText: string | null;
   isLoadingRefs?: boolean;
   notice?: string | null | undefined;
+  terminology?: VcsTerminology;
   originControl?: { checked: boolean; onCheckedChange: (checked: boolean) => void } | undefined;
   popupProps: Omit<ComponentProps<typeof ComboboxPopup>, "children">;
   renderItem: (value: string, index: number) => ReactNode;
@@ -109,7 +112,7 @@ export function BranchPicker({
       {children}
       <ComboboxPopup {...popupProps}>
         <ComboboxSearchInput
-          placeholder={gt`Search refs...`}
+          placeholder={gt`Search ${{ refs: terminology.genericRefNounPlural }}...`}
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
@@ -132,7 +135,9 @@ export function BranchPicker({
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {!isLoadingRefs ? (
             <ComboboxEmpty>
-              <T>No refs found.</T>
+              <T>
+                No <Var>{terminology.genericRefNounPlural}</Var> found.
+              </T>
             </ComboboxEmpty>
           ) : null}
           <div className="relative flex min-h-0 w-full max-h-56 flex-1 flex-col overflow-hidden">
@@ -179,7 +184,7 @@ export function BranchPicker({
                     id={startFromOriginSwitchId}
                     checked={originControl.checked}
                     size="sm"
-                    aria-label={gt`Start worktree from remote`}
+                    aria-label={gt`Start ${{ workspace: terminology.workspaceNoun }} from remote`}
                     onCheckedChange={(checked) => originControl.onCheckedChange(Boolean(checked))}
                   />
                 </label>
@@ -207,6 +212,7 @@ export function BranchPicker({
 export function BranchPickerRefItem({
   branch: refName,
   projectCwd: activeProjectCwd,
+  terminology = getVcsTerminology("git"),
   index,
   value,
   disabled,
@@ -215,6 +221,7 @@ export function BranchPickerRefItem({
 }: {
   branch: VcsRef;
   projectCwd: string | null;
+  terminology?: VcsTerminology;
   index: number;
   value?: string;
   disabled?: boolean;
@@ -228,7 +235,7 @@ export function BranchPickerRefItem({
   const badge = refName.current
     ? gt({ context: "git ref badge, the checked-out branch" })`current`
     : hasSecondaryWorktree
-      ? gt({ context: "git ref badge, checked out in another worktree" })`worktree`
+      ? terminology.workspaceNoun
       : refName.isRemote
         ? gt({ context: "git ref badge, a remote branch" })`remote`
         : refName.isDefault

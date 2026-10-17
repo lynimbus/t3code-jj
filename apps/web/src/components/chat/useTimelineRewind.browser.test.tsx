@@ -49,6 +49,7 @@ function ForkButton({ onFinished }: { onFinished: () => void }) {
     isSendBusy: false,
     isRevertingCheckpoint: false,
     supportsConversationRollback: true,
+    vcsActionsSupported: true,
     activeEnvironmentUnavailable: false,
     activeEnvironmentUnavailableLabel: null,
     promptRef: { current: "" },

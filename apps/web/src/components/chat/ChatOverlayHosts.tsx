@@ -78,6 +78,7 @@ export function PullRequestThreadDialogHost(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly cwd: string | null;
+  readonly vcsActionsSupported?: boolean;
   readonly onPrepared: (input: {
     branch: string;
     worktreePath: string | null;
@@ -85,7 +86,7 @@ export function PullRequestThreadDialogHost(props: {
   }) => Promise<void> | void;
 }) {
   const state = useThreadOverlay(pullRequestThreadDialogAtom, props.threadKey);
-  if (state === null) return null;
+  if (state === null || props.vcsActionsSupported === false) return null;
   // A checkout can finish after its dialog was replaced or its route left; ignore it then.
   const isCurrent = () => appAtomRegistry.get(pullRequestThreadDialogAtom)?.value === state;
   return (
@@ -99,7 +100,9 @@ export function PullRequestThreadDialogHost(props: {
       onOpenChange={(open) => {
         if (!open && isCurrent()) closeThreadOverlay(pullRequestThreadDialogAtom);
       }}
-      onPrepared={(input) => (isCurrent() ? props.onPrepared(input) : undefined)}
+      onPrepared={(input) =>
+        isCurrent() && props.vcsActionsSupported !== false ? props.onPrepared(input) : undefined
+      }
     />
   );
 }
@@ -150,6 +153,8 @@ export function BranchRestoreConfirmHost(props: {
   readonly threadKey: string | null;
   readonly threadBranch: string;
   readonly canWriteSourceControl: boolean;
+  readonly refNoun: string;
+  readonly refSwitchChangesDescription: string;
   readonly onConfirm: () => void;
 }) {
   const open = useThreadOverlay(branchRestoreConfirmAtom, props.threadKey) !== null;
@@ -171,12 +176,7 @@ export function BranchRestoreConfirmHost(props: {
               ?
             </T>
           </AlertDialogTitle>
-          <AlertDialogDescription>
-            <T>
-              You have uncommitted changes. They'll carry over to the other branch, or block the
-              switch if they conflict.
-            </T>
-          </AlertDialogDescription>
+          <AlertDialogDescription>{props.refSwitchChangesDescription}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogClose render={<Button variant="outline" />}>
@@ -186,11 +186,14 @@ export function BranchRestoreConfirmHost(props: {
             variant="default"
             disabled={!props.canWriteSourceControl}
             onClick={() => {
+              if (!props.canWriteSourceControl) return;
               closeThreadOverlay(branchRestoreConfirmAtom);
               props.onConfirm();
             }}
           >
-            <T>Switch branch</T>
+            <T>
+              Switch <Var>{props.refNoun}</Var>
+            </T>
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -219,6 +222,7 @@ export function RevertConfirmHost(props: {
     "checkpoints" | "checkpointScopes"
   > | null;
   readonly worktreePath: string | null;
+  readonly vcsActionsSupported?: boolean;
   readonly onConfirm: (turnCount: number, messageId: MessageId, restoreFiles: boolean) => void;
 }) {
   const pending = useThreadOverlay(revertConfirmAtom, props.threadKey);
@@ -243,7 +247,7 @@ export function RevertConfirmHost(props: {
           taskFolder: taskFolderQuery.data?.taskFolder,
         });
   const confirm = (restoreFiles: boolean) => {
-    if (pending === null || (restoreFiles && fileRestore === null)) return;
+    if (pending === null || (restoreFiles && props.vcsActionsSupported === false)) return;
     closeThreadOverlay(revertConfirmAtom);
     props.onConfirm(pending.turnCount, pending.messageId, restoreFiles);
   };
@@ -280,17 +284,10 @@ export function RevertConfirmHost(props: {
           </AlertDialogClose>
           <Button
             variant="destructive-outline"
-            disabled={fileRestore === null}
+            disabled={props.vcsActionsSupported === false}
             onClick={() => confirm(true)}
           >
-            {fileRestore === "repositories" ? (
-              <T>Revert repositories too</T>
-            ) : (
-              <T>Revert files too</T>
-            )}
-          </Button>
-          <Button onClick={() => confirm(false)}>
-            <T>Revert and keep changes</T>
+            <T>Revert files too</T>
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
